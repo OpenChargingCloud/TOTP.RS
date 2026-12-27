@@ -1,0 +1,73 @@
+/*
+ * Copyright (c) 2026 GraphDefined GmbH <achim.friedland@graphdefined.com>
+ * This file is part of TOTP.RS <https://github.com/OpenChargingCloud/TOTP.RS>
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+use ctutils::CtEq;
+
+use crate::error::TotpError;
+#[cfg(feature = "std")]
+use crate::generator::generate_totps;
+use crate::generator::{generate_totps_at, TotpOptions, Totps};
+
+/// Whether a token somebody presented is, by the system clock, the one of the
+/// previous, the current or the next time slot. See [`verify_totp_at`].
+///
+/// # Errors
+///
+/// Those of [`generate_totps`]: when an option is invalid or the system clock
+/// stands before the Unix epoch, never because of the token.
+#[cfg(feature = "std")]
+pub fn verify_totp(totp: &str, options: &TotpOptions<'_>) -> Result<bool, TotpError> {
+    Ok(is_one_of(totp, &generate_totps(options)?))
+}
+
+/// Whether a token somebody presented is the one of the previous, the current
+/// or the next time slot of the given moment, a Unix timestamp in
+/// **milliseconds**. This is the acceptance window of the specification, which
+/// must not be wider. The token is compared exactly and in constant time.
+///
+/// `Ok(false)` is a wrong token: test for `Ok(true)`, not for `is_ok()`.
+///
+/// With [`TotpOptions::tls_exporter_material`] only a token bound to that TLS
+/// session is accepted, without it only a raw one. Where a login is configured
+/// for channel binding and the connection exports no material, refuse the
+/// login: empty material would verify its token as a raw one.
+///
+/// An accepted token stays valid until its slot has left the window. Where
+/// replay matters and the token is not bound, remember it that long; and limit
+/// the rate of failed attempts. Both need a memory this function does not have.
+///
+/// ```
+/// use open_charging_cloud_totp::{verify_totp_at, TotpOptions};
+///
+/// let options = TotpOptions::new("secure!Charging!");
+///
+/// assert!(verify_totp_at("CN63y502maVh", &options, 1_716_423_785_000)?);
+/// assert!(!verify_totp_at("CN63y502maVX", &options, 1_716_423_785_000)?);
+/// # Ok::<(), open_charging_cloud_totp::TotpError>(())
+/// ```
+///
+/// # Errors
+///
+/// Those of [`generate_totps_at`]: when an option or the timestamp is invalid,
+/// never because of the token.
+pub fn verify_totp_at(
+    totp: &str,
+    options: &TotpOptions<'_>,
+    unix_timestamp_millis: i64,
+) -> Result<bool, TotpError> {
+    Ok(is_one_of(
+        totp,
+        &generate_totps_at(options, unix_timestamp_millis)?,
+    ))
+}
+
+/// Compares with all three, always: which one it was must not show, nor how
+/// much of a guess was right.
+fn is_one_of(totp: &str, totps: &Totps) -> bool {
+    let is = |expected: &str| expected.as_bytes().ct_eq(totp.as_bytes());
+
+    (is(&totps.previous) | is(&totps.current) | is(&totps.next)).to_bool()
+}

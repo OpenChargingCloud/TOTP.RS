@@ -33,12 +33,12 @@ open-charging-cloud-totp = { git = "https://github.com/OpenChargingCloud/TOTP.RS
 ```
 
 It needs Rust 1.89, contains no `unsafe` code, and builds on
-[`hmac`](https://crates.io/crates/hmac) and [`sha2`](https://crates.io/crates/sha2)
-of RustCrypto.
+[`hmac`](https://crates.io/crates/hmac), [`sha2`](https://crates.io/crates/sha2)
+and [`ctutils`](https://crates.io/crates/ctutils) of RustCrypto.
 
 | Feature | Default | What it adds |
 | --- | --- | --- |
-| `std` | yes | `generate_totps()`, which asks the system clock. Without it the crate is `no_std` and needs `alloc` alone, so it runs on the microcontroller that draws the QR code. |
+| `std` | yes | `generate_totps()` and `verify_totp()`, which ask the system clock. Without it the crate is `no_std` and needs `alloc` alone, so it runs on the microcontroller that draws the QR code. |
 | `rustls` | no | `tls_exporter_material_of()`: channel binding on a [rustls](https://crates.io/crates/rustls) 0.23 connection. |
 
 ## Usage
@@ -109,6 +109,34 @@ The `Debug` output of the options, the tokens and the HTTP credentials leaves
 out the shared secret, the exporter material and the tokens, so that they do
 not end up in a log.
 
+### `verify_totp(totp, &options)` and `verify_totp_at(totp, &options, unix_timestamp_millis)`
+
+The other end: whether a token somebody presented is the one of the previous,
+the current, or the next time slot. That is the acceptance window of the
+specification; it cannot be widened, a deployment that needs more tolerance
+takes a longer `validity_time`.
+
+```rust
+use open_charging_cloud_totp::{verify_totp_at, TotpOptions};
+
+let options = TotpOptions::new("secure!Charging!");
+
+assert!(verify_totp_at("CN63y502maVh", &options, 1_716_423_785_000)?);
+# Ok::<(), open_charging_cloud_totp::TotpError>(())
+```
+
+The token is compared exactly — nothing is trimmed, case matters — and in
+constant time. A wrong token is `Ok(false)`, an invalid option a `TotpError`:
+**test for `Ok(true)`, not for `is_ok()`**. With exporter material only a token
+bound to that TLS session is accepted, without it only a raw one; so refuse a
+login configured for channel binding where the connection exports none.
+
+Two things need a memory, and stay with the caller: **an accepted token can be
+used again** until its slot has left the window, so where replay matters and
+no TLS channel binding is in place, remember it that long — up to three
+validity times, for a token of the next slot. And **limit the rate** of failed
+attempts.
+
 ### TLS channel binding
 
 A plain token is replayable by anyone who sees it until its slot ends. Over
@@ -165,15 +193,14 @@ quoted-string values, unpadded Base64 — and fails on everything it calls
 malformed: another scheme, a missing or empty login or token, invalid Base64
 or UTF-8, duplicate parameters.
 
-Verification stays with the server, which knows the login's configuration.
-Compare in constant time, here with [`subtle`](https://crates.io/crates/subtle):
+On the server, look up the login's configuration and hand the token to
+[`verify_totp()`](#verify_totptotp-options-and-verify_totp_attotp-options-unix_timestamp_millis):
 
 ```rust
 use std::collections::HashMap;
 use open_charging_cloud_totp::{
-    generate_totps, parse_totp_authorization, tls_exporter_material_of, TotpOptions,
+    parse_totp_authorization, tls_exporter_material_of, verify_totp, TotpOptions,
 };
-use subtle::ConstantTimeEq;
 
 struct Login { shared_secret: String, tls_channel_binding: bool }
 
@@ -192,18 +219,16 @@ fn verify(
         false => Vec::new(),
     };
     let options = TotpOptions::new(&login.shared_secret).tls_exporter_material(&material);
-    let totps = generate_totps(&options).ok()?;
 
-    [totps.previous, totps.current, totps.next]
-        .iter()
-        .any(|totp| totp.as_bytes().ct_eq(credentials.totp.as_bytes()).into())
+    verify_totp(&credentials.totp, &options)
+        .ok()?
         .then_some(credentials.login)
 }
 ```
 
 Answer failures with `401` and `WWW-Authenticate: TOTP`, never telling an
 unknown login from a wrong token. TOTP over Basic Authentication (section 4)
-needs nothing from this library beyond `generate_totps()`, and the `TOTP`
+needs nothing beyond `generate_totps()` and `verify_totp()`, and the `TOTP`
 request header (section 6) is a bare token, so neither has a function here.
 
 ## Security notes

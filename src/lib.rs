@@ -28,8 +28,8 @@
 //!
 //! # Features
 //!
-//! * `std` (default): [`generate_totps`], which asks the system clock. Without
-//!   it the crate is `no_std` and needs `alloc` alone.
+//! * `std` (default): [`generate_totps`] and [`verify_totp`], which ask the
+//!   system clock. Without it the crate is `no_std` and needs `alloc` alone.
 //! * `rustls`: `tls_exporter_material_of`, the keying material of a rustls
 //!   connection for channel binding.
 
@@ -42,6 +42,7 @@ mod generator;
 mod http_authentication;
 #[cfg(feature = "rustls")]
 mod tls;
+mod verification;
 mod whitespace;
 
 pub use error::{AuthorizationError, TlsExporterError, TotpError};
@@ -56,6 +57,9 @@ pub use http_authentication::{
 };
 #[cfg(feature = "rustls")]
 pub use tls::tls_exporter_material_of;
+#[cfg(feature = "std")]
+pub use verification::verify_totp;
+pub use verification::verify_totp_at;
 
 /// The TLS exporter label for TOTP channel binding (RFC 8446 section 7.5).
 pub const TLS_EXPORTER_LABEL: &str = "EXPORTER-Time-Based-One-Time-Password-v1";
