@@ -1,0 +1,43 @@
+[package]
+name = "open-charging-cloud-totp"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "Apache-2.0"
+authors = ["GraphDefined GmbH <achim.friedland@graphdefined.com>"]
+description = "Time-based One-Time Passwords for machines: secure dynamic QR codes (OCPP 2.1) and a replacement for HTTP Basic Authentication, with TLS v1.3 channel binding"
+repository = "https://github.com/OpenChargingCloud/TOTP.RS"
+homepage = "https://github.com/OpenChargingCloud/TOTP.RS"
+keywords = ["totp", "otp", "ocpp", "authentication", "e-mobility"]
+categories = ["authentication", "cryptography", "no-std"]
+exclude = [".github"]
+
+[features]
+default = ["std"]
+# The system clock: generate_totps(). Without it the crate needs only alloc.
+std = []
+# Channel binding on a rustls connection: tls_exporter_material_of().
+rustls = ["std", "dep:rustls"]
+
+[dependencies]
+hmac = { version = "0.13", default-features = false }
+sha2 = { version = "0.11", default-features = false }
+rustls = { version = "0.23", default-features = false, features = ["std"], optional = true }
+
+[dev-dependencies]
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
+rustls = { version = "0.23", default-features = false, features = ["std", "ring", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+subtle = "2"
+
+[[test]]
+name = "rustls"
+required-features = ["rustls"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"

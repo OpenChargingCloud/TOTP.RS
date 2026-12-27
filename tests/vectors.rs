@@ -1,0 +1,271 @@
+/*
+ * Copyright (c) 2026 GraphDefined GmbH <achim.friedland@graphdefined.com>
+ * This file is part of TOTP.RS <https://github.com/OpenChargingCloud/TOTP.RS>
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+//! The canonical conformance vectors, vendored from the normative annex of the
+//! specification. Never edited here: they are regenerated via
+//! <https://github.com/OpenChargingCloud/TOTPConformanceTests>.
+
+use std::collections::BTreeSet;
+use std::time::Duration;
+
+use open_charging_cloud_totp::{
+    format_totp_authorization, generate_totps_at, parse_totp_authorization, HashAlgorithm,
+    TotpError, TotpOptions, Totps,
+};
+use serde::Deserialize;
+
+/// The name of this implementation within the vector files.
+const IMPLEMENTATION_NAME: &str = "totp.rs";
+
+/// The optional capabilities of this implementation. A vector that requires
+/// anything else is newer than this suite: fail, never skip silently.
+const CAPABILITIES: [&str; 2] = ["tlsChannelBinding", "httpAuthentication"];
+
+#[derive(Deserialize)]
+struct VectorFile<T> {
+    #[serde(default)]
+    requires: Vec<String>,
+    vectors: Vec<T>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Input {
+    shared_secret: String,
+    unix_timestamp_millis: i64,
+    validity_time_seconds: Option<f64>,
+    totp_length: Option<f64>,
+    alphabet: Option<String>,
+    hash_algorithm: Option<String>,
+    tls_exporter_material_hex: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Expected {
+    previous: String,
+    current: String,
+    next: String,
+    remaining_time_seconds: u64,
+    end_time_unix_seconds: u64,
+}
+
+#[derive(Deserialize)]
+struct GenerationVector {
+    id: String,
+    input: Input,
+    expected: Expected,
+    #[serde(default)]
+    requires: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct InvalidInputVector {
+    id: String,
+    input: Input,
+    expected_error: String,
+    #[serde(default)]
+    known_deviations: Vec<String>,
+    #[serde(default)]
+    not_applicable: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct Credentials {
+    login: String,
+    totp: String,
+}
+
+#[derive(Deserialize)]
+struct Header {
+    header: String,
+}
+
+#[derive(Deserialize)]
+struct RoundTripVector {
+    id: String,
+    input: Credentials,
+    expected: Header,
+}
+
+#[derive(Deserialize)]
+struct ParseVector {
+    id: String,
+    header: String,
+    expected: Credentials,
+}
+
+#[derive(Deserialize)]
+struct InvalidHeader {
+    id: String,
+    header: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HttpAuthFile {
+    #[serde(default)]
+    requires: Vec<String>,
+    vectors: Vec<RoundTripVector>,
+    parse_vectors: Vec<ParseVector>,
+    invalid_headers: Vec<InvalidHeader>,
+}
+
+fn bytes_of_hex(hex: &str) -> Vec<u8> {
+    (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+        .collect()
+}
+
+fn generate(input: &Input) -> Result<Totps, TotpError> {
+    let material = bytes_of_hex(input.tls_exporter_material_hex.as_deref().unwrap_or(""));
+    let mut options = TotpOptions::new(&input.shared_secret).tls_exporter_material(&material);
+
+    if let Some(seconds) = input.validity_time_seconds {
+        options = options
+            .validity_time(Duration::try_from_secs_f64(seconds).expect("a representable duration"));
+    }
+    if let Some(length) = input.totp_length {
+        assert_eq!(length.fract(), 0.0, "a u32 has no fraction");
+        options = options.totp_length(length as u32);
+    }
+    if let Some(alphabet) = &input.alphabet {
+        options = options.alphabet(alphabet);
+    }
+    if let Some(name) = &input.hash_algorithm {
+        options = options.hash_algorithm(name.parse::<HashAlgorithm>()?);
+    }
+
+    generate_totps_at(&options, input.unix_timestamp_millis)
+}
+
+fn assert_known<'a>(requires: impl IntoIterator<Item = &'a String>) {
+    for capability in requires {
+        assert!(
+            CAPABILITIES.contains(&capability.as_str()),
+            "unknown capability '{capability}'"
+        );
+    }
+}
+
+#[test]
+fn generation_vectors() {
+    let file: VectorFile<GenerationVector> =
+        serde_json::from_str(include_str!("vectors/totp-test-vectors.json")).unwrap();
+
+    assert!(file.vectors.len() >= 41);
+    assert_known(&file.requires);
+
+    for vector in &file.vectors {
+        assert_known(&vector.requires);
+
+        let expected = &vector.expected;
+        let totps = generate(&vector.input).unwrap_or_else(|e| panic!("{}: {e}", vector.id));
+
+        assert_eq!(totps.previous, expected.previous, "{}", vector.id);
+        assert_eq!(totps.current, expected.current, "{}", vector.id);
+        assert_eq!(totps.next, expected.next, "{}", vector.id);
+        assert_eq!(
+            totps.remaining_time.as_secs(),
+            expected.remaining_time_seconds,
+            "{}",
+            vector.id
+        );
+        assert_eq!(
+            totps.end_time, expected.end_time_unix_seconds,
+            "{}",
+            vector.id
+        );
+    }
+}
+
+#[test]
+fn invalid_input_vectors() {
+    let file: VectorFile<InvalidInputVector> =
+        serde_json::from_str(include_str!("vectors/totp-invalid-inputs.json")).unwrap();
+
+    assert!(file.vectors.len() >= 32);
+    assert_known(&file.requires);
+
+    let mut not_applicable = BTreeSet::new();
+
+    for vector in &file.vectors {
+        assert!(
+            !vector
+                .known_deviations
+                .iter()
+                .any(|n| n == IMPLEMENTATION_NAME),
+            "{}: this implementation has no deviations",
+            vector.id
+        );
+
+        if vector
+            .not_applicable
+            .iter()
+            .any(|n| n == IMPLEMENTATION_NAME)
+        {
+            not_applicable.insert(vector.id.as_str());
+            continue;
+        }
+
+        let error = generate(&vector.input).expect_err(&vector.id);
+        assert_eq!(error.to_string(), vector.expected_error, "{}", vector.id);
+    }
+
+    // What the type system rules out before this crate could reject it.
+    assert_eq!(
+        not_applicable,
+        BTreeSet::from(["length-fractional", "validity-negative"])
+    );
+}
+
+#[test]
+fn http_authentication_vectors() {
+    let file: HttpAuthFile =
+        serde_json::from_str(include_str!("vectors/totp-http-auth-vectors.json")).unwrap();
+
+    assert_known(&file.requires);
+    assert!(file.vectors.len() >= 5);
+    assert!(file.parse_vectors.len() >= 10);
+    assert!(file.invalid_headers.len() >= 16);
+
+    for vector in &file.vectors {
+        let Credentials { login, totp } = &vector.input;
+        assert_eq!(
+            format_totp_authorization(login, totp).as_ref(),
+            Ok(&vector.expected.header),
+            "{}",
+            vector.id
+        );
+        let parsed = parse_totp_authorization(&vector.expected.header).expect(&vector.id);
+        assert_eq!(
+            (&parsed.login, &parsed.totp),
+            (login, totp),
+            "{}",
+            vector.id
+        );
+    }
+
+    for vector in &file.parse_vectors {
+        let parsed = parse_totp_authorization(&vector.header).expect(&vector.id);
+        assert_eq!(
+            (&parsed.login, &parsed.totp),
+            (&vector.expected.login, &vector.expected.totp),
+            "{}",
+            vector.id
+        );
+    }
+
+    for vector in &file.invalid_headers {
+        assert!(
+            parse_totp_authorization(&vector.header).is_err(),
+            "{} was accepted",
+            vector.id
+        );
+    }
+}

@@ -1,0 +1,59 @@
+name: Nightly
+
+# ci.yml tests every push against the pinned Cargo.lock. This one notices what moves
+# without a push: it resolves the dependencies anew and builds with the next Rust.
+# GitHub disables scheduled workflows after 60 days without activity in the repository.
+on:
+  schedule:
+    - cron: '51 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+
+  fresh-dependencies:
+    name: Fresh dependencies (Rust ${{ matrix.rust }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rust: [ stable, beta ]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.rust }}
+          components: clippy
+
+      - name: Update dependencies to the latest compatible versions
+        run: cargo update
+
+      - name: Test
+        run: cargo test --all-features
+
+      - name: Clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+  audit:
+    name: Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+
+      - name: Audit the pinned dependencies
+        run: cargo audit
