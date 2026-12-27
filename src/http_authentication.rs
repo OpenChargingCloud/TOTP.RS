@@ -26,7 +26,7 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use crate::error::AuthorizationError;
-use crate::whitespace::trim;
+use crate::whitespace::{contains_ambiguous_whitespace, trim};
 
 /// The credentials of an `Authorization: TOTP` header.
 #[derive(Clone, PartialEq, Eq)]
@@ -212,12 +212,17 @@ fn unquote(text: &str) -> Option<(String, &str)> {
 ///
 /// # Errors
 ///
-/// When the login or the token is empty.
+/// When the login or the token is empty, or the login contains U+0085 or U+FEFF
+/// (a byte order mark), which only some languages take for whitespace.
 pub fn format_totp_authorization(login: &str, totp: &str) -> Result<String, AuthorizationError> {
     let login = trim(login);
 
     if login.is_empty() {
         return Err(AuthorizationError::EmptyLogin);
+    }
+
+    if contains_ambiguous_whitespace(login) {
+        return Err(AuthorizationError::AmbiguousWhitespaceInLogin);
     }
 
     if totp.is_empty() {
@@ -240,7 +245,8 @@ pub fn format_totp_authorization(login: &str, totp: &str) -> Result<String, Auth
 /// # Errors
 ///
 /// On everything the specification calls malformed: another scheme, a missing
-/// or empty login or totp, invalid Base64 or UTF-8, and duplicate parameters.
+/// or empty login or totp, a login that contains U+0085 or U+FEFF, invalid
+/// Base64 or UTF-8, and duplicate parameters.
 pub fn parse_totp_authorization(header: &str) -> Result<TotpCredentials, AuthorizationError> {
     let (scheme, auth_params) = trim(header)
         .split_once(OWS)
@@ -265,6 +271,10 @@ pub fn parse_totp_authorization(header: &str) -> Result<TotpCredentials, Authori
         .map(|login| trim(&login).to_owned())
         .filter(|login| !login.is_empty())
         .ok_or(AuthorizationError::InvalidLogin)?;
+
+    if contains_ambiguous_whitespace(&login) {
+        return Err(AuthorizationError::AmbiguousWhitespaceInLogin);
+    }
 
     let totp = from_base64_utf8(totp).ok_or(AuthorizationError::InvalidTotp)?;
 

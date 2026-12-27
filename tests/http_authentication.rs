@@ -34,6 +34,25 @@ fn trims_the_login_and_refuses_empty_credentials() {
 }
 
 #[test]
+fn refuses_a_login_with_a_character_that_only_some_languages_trim() {
+    for c in ['\u{85}', '\u{FEFF}'] {
+        for login in [
+            format!("{c}"),
+            format!("{c}station-1"),
+            format!("station-1{c}"),
+            format!(" {c} station-1"),
+            format!("station{c}-1"),
+        ] {
+            assert_eq!(
+                format_totp_authorization(&login, "CN63y502maVh"),
+                Err(AuthorizationError::AmbiguousWhitespaceInLogin),
+                "{login:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn round_trips_beyond_ascii() {
     for (login, totp) in [
         ("EVSE:DE*GEF*E1234*1", "CN63y502maVh"),

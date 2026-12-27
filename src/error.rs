@@ -85,6 +85,9 @@ impl core::error::Error for TotpError {}
 pub enum AuthorizationError {
     /// The login to be sent is empty, or nothing but whitespace.
     EmptyLogin,
+    /// The login, sent or received, contains U+0085 or U+FEFF, which only some
+    /// languages take for whitespace.
+    AmbiguousWhitespaceInLogin,
     /// The token to be sent is empty.
     EmptyTotp,
     /// The header is one of another scheme, or has no credentials at all.
@@ -114,6 +117,9 @@ impl fmt::Display for AuthorizationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::EmptyLogin => f.write_str("The given login must not be null or empty!"),
+            Self::AmbiguousWhitespaceInLogin => {
+                f.write_str("The login must not contain U+0085 or U+FEFF!")
+            }
             Self::EmptyTotp => f.write_str("The given TOTP must not be null or empty!"),
             Self::NotTotp => f.write_str("The given header is not a TOTP authorization header!"),
             Self::MissingParameterName => {

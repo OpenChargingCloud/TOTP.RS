@@ -190,8 +190,9 @@ assert_eq!(credentials.totp, "CN63y502maVh");
 case-insensitive scheme and names, any parameter order, unknown parameters
 ignored (`tlscb`, the binding flag of earlier drafts, among them), token or
 quoted-string values, unpadded Base64 — and fails on everything it calls
-malformed: another scheme, a missing or empty login or token, invalid Base64
-or UTF-8, duplicate parameters.
+malformed: another scheme, a missing or empty login or token, a login that
+contains U+0085 or U+FEFF (a byte order mark), invalid Base64 or UTF-8,
+duplicate parameters.
 
 On the server, look up the login's configuration and hand the token to
 [`verify_totp()`](#verify_totptotp-options-and-verify_totp_attotp-options-unix_timestamp_millis):
