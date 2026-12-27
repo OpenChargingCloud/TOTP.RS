@@ -1,4 +1,4 @@
-# open-charging-cloud-totp
+# Time-based One-Time Passwords (TOTPs)
 
 [![CI](https://github.com/OpenChargingCloud/TOTP.RS/actions/workflows/ci.yml/badge.svg)](https://github.com/OpenChargingCloud/TOTP.RS/actions/workflows/ci.yml)
 [![Nightly](https://github.com/OpenChargingCloud/TOTP.RS/actions/workflows/nightly.yml/badge.svg)](https://github.com/OpenChargingCloud/TOTP.RS/actions/workflows/nightly.yml)
