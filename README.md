@@ -85,6 +85,7 @@ assert_eq!(totps.remaining_time, Duration::from_secs(25));
 | `alphabet` | Alphabet used for token characters: at least 4, no duplicates, no whitespace, nothing outside the Basic Multilingual Plane (no emoji). | Digits, lowercase letters, and uppercase letters |
 | `hash_algorithm` | HMAC hash algorithm: `Sha256`, `Sha384`, or `Sha512`. Parses from `"sha256"`, `"sha384"`, and `"sha512"`. | `Sha256` |
 | `tls_exporter_material` | TLS exporter material binding the tokens to one TLS session, see below. Empty means no binding. | none |
+| `tls_channel_binding` | For a verifier: the login takes tokens bound to the TLS session only. Without `tls_exporter_material` every token is refused, never verified as a raw one. | `false` |
 
 Lengths count UTF-16 code units, as in C# and JavaScript.
 
@@ -128,8 +129,9 @@ assert!(verify_totp_at("CN63y502maVh", &options, 1_716_423_785_000)?);
 The token is compared exactly — nothing is trimmed, case matters — and in
 constant time. A wrong token is `Ok(false)`, an invalid option a `TotpError`:
 **test for `Ok(true)`, not for `is_ok()`**. With exporter material only a token
-bound to that TLS session is accepted, without it only a raw one; so refuse a
-login configured for channel binding where the connection exports none.
+bound to that TLS session is accepted, without it only a raw one; so set
+`tls_channel_binding` for a login configured for channel binding, and nobody
+gets in as it where the connection exports none.
 
 Two things need a memory, and stay with the caller: **an accepted token can be
 used again** until its slot has left the window, so where replay matters and
@@ -214,12 +216,15 @@ fn verify(
     let credentials = parse_totp_authorization(authorization).ok()?;
     let login = logins.get(&credentials.login)?;
 
-    // Below TLS v1.3 a login configured for channel binding is not let in.
+    // Below TLS v1.3 there is no material, and a login configured for channel
+    // binding is not let in.
     let material = match login.tls_channel_binding {
         true => tls_exporter_material_of(connection).ok()?.to_vec(),
         false => Vec::new(),
     };
-    let options = TotpOptions::new(&login.shared_secret).tls_exporter_material(&material);
+    let options = TotpOptions::new(&login.shared_secret)
+        .tls_exporter_material(&material)
+        .tls_channel_binding(login.tls_channel_binding);
 
     verify_totp(&credentials.totp, &options)
         .ok()?

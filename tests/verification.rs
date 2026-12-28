@@ -91,6 +91,34 @@ fn holds_a_token_to_the_tls_session_it_is_bound_to() {
 }
 
 #[test]
+fn never_verifies_a_login_configured_for_channel_binding_as_raw() {
+    let strict = options().tls_channel_binding(true);
+    let raw = totp_at(&options(), NOW);
+    let bound = totp_at(&options().tls_exporter_material(&[1; 32]), NOW);
+
+    for totp in [&raw, &bound] {
+        assert!(!is_accepted(totp, &strict));
+        assert!(!is_accepted(totp, &strict.tls_exporter_material(&[])));
+    }
+
+    assert!(is_accepted(&bound, &strict.tls_exporter_material(&[1; 32])));
+    assert!(!is_accepted(&raw, &strict.tls_exporter_material(&[1; 32])));
+    assert!(is_accepted(&raw, &strict.tls_channel_binding(false)));
+}
+
+#[test]
+fn channel_binding_hides_no_invalid_configuration() {
+    assert_eq!(
+        verify_totp_at(
+            "CN63y502maVh",
+            &TotpOptions::new("short").tls_channel_binding(true),
+            NOW
+        ),
+        Err(TotpError::SharedSecretTooShort)
+    );
+}
+
+#[test]
 fn an_invalid_configuration_is_an_error_whatever_the_token() {
     assert_eq!(
         verify_totp_at("CN63y502maVh", &TotpOptions::new("short"), NOW),
@@ -112,6 +140,10 @@ fn goes_by_the_system_clock() {
     assert_eq!(verify_totp(&totp, &options()), Ok(true));
     assert_eq!(
         verify_totp(&totp_at(&options(), NOW), &options()),
+        Ok(false)
+    );
+    assert_eq!(
+        verify_totp(&totp, &options().tls_channel_binding(true)),
         Ok(false)
     );
 }

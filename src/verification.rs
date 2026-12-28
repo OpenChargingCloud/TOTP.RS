@@ -20,7 +20,7 @@ use crate::generator::{generate_totps_at, TotpOptions, Totps};
 /// stands before the Unix epoch, never because of the token.
 #[cfg(feature = "std")]
 pub fn verify_totp(totp: &str, options: &TotpOptions<'_>) -> Result<bool, TotpError> {
-    Ok(is_one_of(totp, &generate_totps(options)?))
+    Ok(is_accepted(totp, &generate_totps(options)?, options))
 }
 
 /// Whether a token somebody presented is the one of the previous, the current
@@ -31,9 +31,10 @@ pub fn verify_totp(totp: &str, options: &TotpOptions<'_>) -> Result<bool, TotpEr
 /// `Ok(false)` is a wrong token: test for `Ok(true)`, not for `is_ok()`.
 ///
 /// With [`TotpOptions::tls_exporter_material`] only a token bound to that TLS
-/// session is accepted, without it only a raw one. Where a login is configured
-/// for channel binding and the connection exports no material, refuse the
-/// login: empty material would verify its token as a raw one.
+/// session is accepted, without it only a raw one. A login configured for
+/// channel binding should say so with [`TotpOptions::tls_channel_binding`]:
+/// then a connection without exporter material gets nobody in, instead of
+/// downgrading the login to raw tokens.
 ///
 /// An accepted token stays valid until its slot has left the window. Where
 /// replay matters and the token is not bound, remember it that long; and limit
@@ -58,10 +59,19 @@ pub fn verify_totp_at(
     options: &TotpOptions<'_>,
     unix_timestamp_millis: i64,
 ) -> Result<bool, TotpError> {
-    Ok(is_one_of(
+    Ok(is_accepted(
         totp,
         &generate_totps_at(options, unix_timestamp_millis)?,
+        options,
     ))
+}
+
+/// A login that takes bound tokens only takes none where there is nothing to
+/// bind them to.
+fn is_accepted(totp: &str, totps: &Totps, options: &TotpOptions<'_>) -> bool {
+    let cannot_bind = options.tls_channel_binding && options.tls_exporter_material.is_empty();
+
+    !cannot_bind && is_one_of(totp, totps)
 }
 
 /// Compares with all three, always: which one it was must not show, nor how

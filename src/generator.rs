@@ -93,7 +93,8 @@ pub struct TotpOptions<'a> {
     totp_length: u32,
     alphabet: &'a str,
     hash_algorithm: HashAlgorithm,
-    tls_exporter_material: &'a [u8],
+    pub(crate) tls_exporter_material: &'a [u8],
+    pub(crate) tls_channel_binding: bool,
 }
 
 impl<'a> TotpOptions<'a> {
@@ -108,6 +109,7 @@ impl<'a> TotpOptions<'a> {
             alphabet: DEFAULT_ALPHABET,
             hash_algorithm: HashAlgorithm::Sha256,
             tls_exporter_material: &[],
+            tls_channel_binding: false,
         }
     }
 
@@ -149,6 +151,16 @@ impl<'a> TotpOptions<'a> {
         self.tls_exporter_material = tls_exporter_material;
         self
     }
+
+    /// Whether the login takes tokens bound to the TLS session only. If so, a
+    /// verifier accepts no token without
+    /// [`tls_exporter_material`](Self::tls_exporter_material), instead of
+    /// taking a raw one. Generating tokens does not look at it.
+    #[must_use]
+    pub const fn tls_channel_binding(mut self, tls_channel_binding: bool) -> Self {
+        self.tls_channel_binding = tls_channel_binding;
+        self
+    }
 }
 
 /// Without the shared secret and the exporter material: options end up in logs.
@@ -168,6 +180,7 @@ impl fmt::Debug for TotpOptions<'_> {
                     "<redacted>"
                 },
             )
+            .field("tls_channel_binding", &self.tls_channel_binding)
             .finish()
     }
 }

@@ -18,7 +18,8 @@ verified against the vendored conformance vectors on every run.
   token generation with HMAC-SHA256, -SHA384 and -SHA512, TLS v1.3 channel
   binding, and the `Authorization: TOTP` scheme.
 - `verify_totp()` and `verify_totp_at()`: whether a token is the one of the
-  previous, the current or the next time slot, compared in constant time.
+  previous, the current or the next time slot, compared in constant time. With
+  `TotpOptions::tls_channel_binding()` a login takes bound tokens only.
 - `no_std` without the default feature `std`.
 - `tls_exporter_material_of()` for rustls connections, behind the feature
   `rustls`.
