@@ -11,7 +11,8 @@
 //! The Rust port of [TOTP.ts](https://github.com/OpenChargingCloud/TOTP.TS). The
 //! token format is frozen and independently specified in
 //! [OpenChargingTechnology/Whitepapers](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/TimeBasedOneTimePasswords);
-//! this crate, TOTP.ts and the C# `TOTPGenerator` in
+//! this crate, TOTP.ts, [TOTP.py](https://github.com/OpenChargingCloud/TOTP.PY)
+//! and the C# `TOTPGenerator` in
 //! [Vanaheimr Hermod](https://github.com/Vanaheimr/Hermod) derive byte-identical
 //! tokens. They are **not** those of an RFC 6238 authenticator app.
 //!

@@ -18,9 +18,11 @@ the derivation in line with that RFC.
 - **The specification decides, not this code.** It lives in
   [Whitepapers → TimeBasedOneTimePasswords](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/TimeBasedOneTimePasswords):
   `totp-token-format.md` (final) and `totp-http-authentication.md` (draft). C#
-  (`TOTPGenerator` in Vanaheimr Hermod) and TOTP.ts implement the same. What is
-  accepted or rejected here must be so there: change the specification and its
-  vectors first, then all three.
+  (`TOTPGenerator` in Vanaheimr Hermod), TypeScript
+  ([TOTP.ts](https://github.com/OpenChargingCloud/TOTP.TS)) and Python
+  ([TOTP.py](https://github.com/OpenChargingCloud/TOTP.PY)) implement the same.
+  What is accepted or rejected here must be so there: change the specification
+  and its vectors first, then all four.
 - **Never edit `tests/vectors/*.json`.** They are generated in Whitepapers and
   copied here byte for byte, via
   [TOTPConformanceTests](https://github.com/OpenChargingCloud/TOTPConformanceTests),

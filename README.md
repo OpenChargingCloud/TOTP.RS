@@ -10,7 +10,9 @@ It can be used e.g. for Secure Dynamic QR-Codes in E-Mobility or a secure
 alternative for legacy HTTP BASIC Authentication mechanisms using
 `Authorization: TOTP login="<b64>", totp="<b64>"`.
 
-> **The token format is frozen and independently specified.** TOTP.ts and the
+> **The token format is frozen and independently specified.**
+> [TOTP.ts](https://github.com/OpenChargingCloud/TOTP.TS),
+> [TOTP.py](https://github.com/OpenChargingCloud/TOTP.PY) and the
 > C# `TOTPGenerator` in [Vanaheimr Hermod](https://github.com/Vanaheimr/Hermod)
 > derive byte-identical tokens. The written specification and its normative
 > test-vector annex live in
