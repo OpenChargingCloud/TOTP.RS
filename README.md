@@ -1,4 +1,4 @@
-# Time-based One-Time Passwords (TOTPs)
+# Time-based One-Time Passwords (TOTPs) for Rust
 
 [![CI](https://github.com/Vanaheimr/TOTP.RS/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/TOTP.RS/actions/workflows/ci.yml)
 [![Nightly](https://github.com/Vanaheimr/TOTP.RS/actions/workflows/nightly.yml/badge.svg)](https://github.com/Vanaheimr/TOTP.RS/actions/workflows/nightly.yml)
