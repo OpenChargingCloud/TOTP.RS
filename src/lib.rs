@@ -41,12 +41,14 @@ extern crate alloc;
 mod error;
 mod generator;
 mod http_authentication;
+mod http_header;
 #[cfg(feature = "rustls")]
 mod tls;
+mod url_template;
 mod verification;
 mod whitespace;
 
-pub use error::{AuthorizationError, TlsExporterError, TotpError};
+pub use error::{AuthorizationError, TlsExporterError, TotpError, TotpHeaderError};
 #[cfg(feature = "std")]
 pub use generator::generate_totps;
 pub use generator::{
@@ -56,8 +58,10 @@ pub use generator::{
 pub use http_authentication::{
     format_totp_authorization, parse_totp_authorization, TotpCredentials,
 };
+pub use http_header::{format_totp_header, parse_totp_header, TotpHeader, TotpHeaderType};
 #[cfg(feature = "rustls")]
 pub use tls::tls_exporter_material_of;
+pub use url_template::{process_url_template, UrlTemplateParams};
 #[cfg(feature = "std")]
 pub use verification::verify_totp;
 pub use verification::verify_totp_at;

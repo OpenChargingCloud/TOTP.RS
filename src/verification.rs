@@ -5,6 +5,7 @@
  */
 
 use ctutils::CtEq;
+use zeroize::Zeroize;
 
 use crate::error::TotpError;
 #[cfg(feature = "std")]
@@ -20,7 +21,10 @@ use crate::generator::{generate_totps_at, TotpOptions, Totps};
 /// stands before the Unix epoch, never because of the token.
 #[cfg(feature = "std")]
 pub fn verify_totp(totp: &str, options: &TotpOptions<'_>) -> Result<bool, TotpError> {
-    Ok(is_accepted(totp, &generate_totps(options)?, options))
+    let mut totps = generate_totps(options)?;
+    let accepted = is_accepted(totp, &totps, options);
+    totps.zeroize();
+    Ok(accepted)
 }
 
 /// Whether a token somebody presented is the one of the previous, the current
@@ -59,11 +63,10 @@ pub fn verify_totp_at(
     options: &TotpOptions<'_>,
     unix_timestamp_millis: i64,
 ) -> Result<bool, TotpError> {
-    Ok(is_accepted(
-        totp,
-        &generate_totps_at(options, unix_timestamp_millis)?,
-        options,
-    ))
+    let mut totps = generate_totps_at(options, unix_timestamp_millis)?;
+    let accepted = is_accepted(totp, &totps, options);
+    totps.zeroize();
+    Ok(accepted)
 }
 
 /// A login that takes bound tokens only takes none where there is nothing to
@@ -75,9 +78,19 @@ fn is_accepted(totp: &str, totps: &Totps, options: &TotpOptions<'_>) -> bool {
 }
 
 /// Compares with all three, always: which one it was must not show, nor how
-/// much of a guess was right.
+/// much of a guess was right. Visits every byte of `expected` even when UTF-8
+/// byte lengths differ (relevant for mixed-width non-ASCII alphabets).
+fn ct_eq_bytes(expected: &[u8], supplied: &[u8]) -> ctutils::Choice {
+    let mut diff = 0_u8;
+    for (i, &e) in expected.iter().enumerate() {
+        let s = supplied.get(i).copied().unwrap_or(0);
+        diff |= e ^ s;
+    }
+    expected.len().ct_eq(&supplied.len()) & diff.ct_eq(&0)
+}
+
 fn is_one_of(totp: &str, totps: &Totps) -> bool {
-    let is = |expected: &str| expected.as_bytes().ct_eq(totp.as_bytes());
+    let is = |expected: &str| ct_eq_bytes(expected.as_bytes(), totp.as_bytes());
 
     (is(&totps.previous) | is(&totps.current) | is(&totps.next)).to_bool()
 }

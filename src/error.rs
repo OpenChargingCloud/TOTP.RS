@@ -79,8 +79,9 @@ impl core::error::Error for TotpError {}
 
 /// Why an `Authorization: TOTP` header could not be built or is malformed.
 ///
-/// No variant carries a login or a token, so that an error may be logged.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+/// No variant carries untrusted header input, a login or a token, so that an
+/// error may be logged safely.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum AuthorizationError {
     /// The login to be sent is empty, or nothing but whitespace.
@@ -94,13 +95,13 @@ pub enum AuthorizationError {
     NotTotp,
     /// An auth-param has no name.
     MissingParameterName,
-    /// The auth-param of this name has no value.
-    MissingParameterValue(String),
-    /// The quoted value of the auth-param of this name has no closing quote.
-    UnterminatedParameterValue(String),
-    /// The auth-param of this name occurs more than once. Which one would count
-    /// is ambiguous, so neither does.
-    DuplicateParameter(String),
+    /// An auth-param has no value.
+    MissingParameterValue,
+    /// The quoted value of an auth-param has no closing quote.
+    UnterminatedParameterValue,
+    /// An auth-param occurs more than once. Which one would count is ambiguous,
+    /// so neither does.
+    DuplicateParameter,
     /// Two auth-params are not separated by a comma.
     MissingComma,
     /// The header has no login.
@@ -115,44 +116,77 @@ pub enum AuthorizationError {
 
 impl fmt::Display for AuthorizationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::EmptyLogin => f.write_str("The given login must not be null or empty!"),
+        f.write_str(match self {
+            Self::EmptyLogin => "The given login must not be null or empty!",
             Self::AmbiguousWhitespaceInLogin => {
-                f.write_str("The login must not contain U+0085 or U+FEFF!")
+                "The login must not contain U+0085 or U+FEFF!"
             }
-            Self::EmptyTotp => f.write_str("The given TOTP must not be null or empty!"),
-            Self::NotTotp => f.write_str("The given header is not a TOTP authorization header!"),
+            Self::EmptyTotp => "The given TOTP must not be null or empty!",
+            Self::NotTotp => "The given header is not a TOTP authorization header!",
             Self::MissingParameterName => {
-                f.write_str("The TOTP authorization header contains an auth-param without a name!")
+                "The TOTP authorization header contains an auth-param without a name!"
             }
-            Self::MissingParameterValue(name) => write!(
-                f,
-                "The auth-param '{name}' of the TOTP authorization header has no value!"
-            ),
-            Self::UnterminatedParameterValue(name) => write!(
-                f,
-                "The quoted value of the auth-param '{name}' of the TOTP authorization header is not terminated!"
-            ),
-            Self::DuplicateParameter(name) => write!(
-                f,
-                "The TOTP authorization header contains the auth-param '{name}' more than once!"
-            ),
-            Self::MissingComma => f.write_str(
-                "The auth-params of the TOTP authorization header must be separated by commas!",
-            ),
-            Self::MissingLogin => f.write_str("The TOTP authorization header has no login!"),
-            Self::MissingTotp => f.write_str("The TOTP authorization header has no totp!"),
-            Self::InvalidLogin => f.write_str(
-                "The login of the TOTP authorization header is not the Base64 of a non-empty UTF-8 text!",
-            ),
-            Self::InvalidTotp => f.write_str(
-                "The totp of the TOTP authorization header is not the Base64 of a non-empty UTF-8 text!",
-            ),
-        }
+            Self::MissingParameterValue => {
+                "An auth-param of the TOTP authorization header has no value!"
+            }
+            Self::UnterminatedParameterValue => {
+                "A quoted auth-param value of the TOTP authorization header is not terminated!"
+            }
+            Self::DuplicateParameter => {
+                "The TOTP authorization header contains a duplicate auth-param!"
+            }
+            Self::MissingComma => {
+                "The auth-params of the TOTP authorization header must be separated by commas!"
+            }
+            Self::MissingLogin => "The TOTP authorization header has no login!",
+            Self::MissingTotp => "The TOTP authorization header has no totp!",
+            Self::InvalidLogin => {
+                "The login of the TOTP authorization header is not the Base64 of a non-empty UTF-8 text!"
+            }
+            Self::InvalidTotp => {
+                "The totp of the TOTP authorization header is not the Base64 of a non-empty UTF-8 text!"
+            }
+        })
     }
 }
 
 impl core::error::Error for AuthorizationError {}
+
+/// Why a standalone `TOTP` HTTP request header (`0 <token>` / `1 <token>`,
+/// section 6.1) could not be built or is malformed.
+///
+/// No variant carries untrusted header input or a token, so that an error may
+/// be logged safely.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum TotpHeaderError {
+    /// The header value is empty or shorter than 3 bytes.
+    TooShort,
+    /// The leading type digit is neither `0` nor `1`.
+    InvalidType,
+    /// The type digit is not followed by a single ASCII space (`0x20`).
+    MissingSpace,
+    /// The token value is empty or contains characters outside visible ASCII
+    /// (`VCHAR`, `0x21..=0x7E`).
+    InvalidValue,
+}
+
+impl fmt::Display for TotpHeaderError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::TooShort => "The TOTP HTTP header value is empty or too short!",
+            Self::InvalidType => "The TOTP HTTP header type must be 0 or 1!",
+            Self::MissingSpace => {
+                "The TOTP HTTP header must separate type and value with a single space!"
+            }
+            Self::InvalidValue => {
+                "The TOTP HTTP header value must be a non-empty visible ASCII (VCHAR) string!"
+            }
+        })
+    }
+}
+
+impl core::error::Error for TotpHeaderError {}
 
 /// Why a TLS connection gave no keying material to bind tokens to.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

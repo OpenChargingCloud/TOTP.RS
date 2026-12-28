@@ -78,7 +78,7 @@ fn matches_parameter_names_case_insensitively_duplicates_included() {
         login_of(&format!(
             r#"TOTP login="c3RhdGlvbi0x", Login="c3RhdGlvbi0x", {TOTP}"#
         )),
-        Err(AuthorizationError::DuplicateParameter("Login".into()))
+        Err(AuthorizationError::DuplicateParameter)
     );
 }
 
@@ -140,24 +140,12 @@ fn says_what_is_wrong_with_a_header() {
         ("TOTPS login=QQ, totp=QQ", E::NotTotp),
         ("TOTP =QQ", E::MissingParameterName),
         ("TOTP ,login=QQ", E::MissingParameterName),
-        ("TOTP login", E::MissingParameterValue("login".into())),
-        ("TOTP login=", E::MissingParameterValue("login".into())),
-        (
-            "TOTP login=, totp=QQ",
-            E::MissingParameterValue("login".into()),
-        ),
-        (
-            "TOTP login=\"QQ",
-            E::UnterminatedParameterValue("login".into()),
-        ),
-        (
-            "TOTP login=\"QQ\\",
-            E::UnterminatedParameterValue("login".into()),
-        ),
-        (
-            "TOTP login=\"QQ\\\"",
-            E::UnterminatedParameterValue("login".into()),
-        ),
+        ("TOTP login", E::MissingParameterValue),
+        ("TOTP login=", E::MissingParameterValue),
+        ("TOTP login=, totp=QQ", E::MissingParameterValue),
+        ("TOTP login=\"QQ", E::UnterminatedParameterValue),
+        ("TOTP login=\"QQ\\", E::UnterminatedParameterValue),
+        ("TOTP login=\"QQ\\\"", E::UnterminatedParameterValue),
         ("TOTP login=QQ totp=QQ", E::MissingComma),
         ("TOTP login=\"QQ\"totp=QQ", E::MissingComma),
         ("TOTP totp=QQ", E::MissingLogin),

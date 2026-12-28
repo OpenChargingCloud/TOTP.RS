@@ -242,6 +242,15 @@ impl fmt::Debug for Totps {
     }
 }
 
+/// Wipe the derived tokens from memory on demand (or via `zeroize::Zeroizing`).
+impl Zeroize for Totps {
+    fn zeroize(&mut self) {
+        self.previous.zeroize();
+        self.current.zeroize();
+        self.next.zeroize();
+    }
+}
+
 /// The tokens of this moment, by the system clock.
 ///
 /// # Errors

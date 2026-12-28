@@ -12,8 +12,8 @@ use std::collections::BTreeSet;
 use std::time::Duration;
 
 use open_charging_cloud_totp::{
-    format_totp_authorization, generate_totps_at, parse_totp_authorization, HashAlgorithm,
-    TotpError, TotpOptions, Totps,
+    format_totp_authorization, format_totp_header, generate_totps_at, parse_totp_authorization,
+    parse_totp_header, HashAlgorithm, TotpError, TotpHeaderType, TotpOptions, Totps,
 };
 use serde::Deserialize;
 
@@ -22,7 +22,7 @@ const IMPLEMENTATION_NAME: &str = "totp.rs";
 
 /// The optional capabilities of this implementation. A vector that requires
 /// anything else is newer than this suite: fail, never skip silently.
-const CAPABILITIES: [&str; 2] = ["tlsChannelBinding", "httpAuthentication"];
+const CAPABILITIES: [&str; 3] = ["tlsChannelBinding", "httpAuthentication", "httpTotpHeader"];
 
 #[derive(Deserialize)]
 struct VectorFile<T> {
@@ -106,6 +106,12 @@ struct InvalidHeader {
 }
 
 #[derive(Deserialize)]
+struct InvalidAuthInput {
+    id: String,
+    input: Credentials,
+}
+
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct HttpAuthFile {
     #[serde(default)]
@@ -113,6 +119,47 @@ struct HttpAuthFile {
     vectors: Vec<RoundTripVector>,
     parse_vectors: Vec<ParseVector>,
     invalid_headers: Vec<InvalidHeader>,
+    #[serde(default)]
+    invalid_inputs: Vec<InvalidAuthInput>,
+}
+
+#[derive(Deserialize)]
+struct HeaderPair {
+    #[serde(rename = "type")]
+    header_type: u8,
+    value: String,
+}
+
+#[derive(Deserialize)]
+struct HeaderRoundTripVector {
+    id: String,
+    input: HeaderPair,
+    expected: Header,
+}
+
+#[derive(Deserialize)]
+struct HeaderParseVector {
+    id: String,
+    header: String,
+    expected: HeaderPair,
+}
+
+#[derive(Deserialize)]
+struct HeaderInvalidInput {
+    id: String,
+    input: HeaderPair,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HttpHeaderFile {
+    #[serde(default)]
+    requires: Vec<String>,
+    vectors: Vec<HeaderRoundTripVector>,
+    parse_vectors: Vec<HeaderParseVector>,
+    invalid_headers: Vec<InvalidHeader>,
+    #[serde(default)]
+    invalid_inputs: Vec<HeaderInvalidInput>,
 }
 
 fn bytes_of_hex(hex: &str) -> Vec<u8> {
@@ -264,6 +311,76 @@ fn http_authentication_vectors() {
     for vector in &file.invalid_headers {
         assert!(
             parse_totp_authorization(&vector.header).is_err(),
+            "{} was accepted",
+            vector.id
+        );
+    }
+
+    for vector in &file.invalid_inputs {
+        assert!(
+            format_totp_authorization(&vector.input.login, &vector.input.totp).is_err(),
+            "{} was accepted",
+            vector.id
+        );
+    }
+}
+
+#[test]
+fn http_header_vectors() {
+    let file: HttpHeaderFile =
+        serde_json::from_str(include_str!("vectors/totp-http-header-vectors.json")).unwrap();
+
+    assert_known(&file.requires);
+    assert!(file.vectors.len() >= 4);
+    assert!(file.parse_vectors.len() >= 3);
+    assert!(file.invalid_headers.len() >= 10);
+    assert!(file.invalid_inputs.len() >= 4);
+
+    let to_type = |t: u8| match t {
+        0 => TotpHeaderType::Raw,
+        1 => TotpHeaderType::TlsChannelBinding,
+        other => panic!("unexpected header type {other}"),
+    };
+
+    for vector in &file.vectors {
+        let header_type = to_type(vector.input.header_type);
+        assert_eq!(
+            format_totp_header(header_type, &vector.input.value).as_ref(),
+            Ok(&vector.expected.header),
+            "{}",
+            vector.id
+        );
+        let parsed = parse_totp_header(&vector.expected.header).expect(&vector.id);
+        assert_eq!(
+            (parsed.header_type, &parsed.value),
+            (header_type, &vector.input.value),
+            "{}",
+            vector.id
+        );
+    }
+
+    for vector in &file.parse_vectors {
+        let parsed = parse_totp_header(&vector.header).expect(&vector.id);
+        assert_eq!(
+            (parsed.header_type, &parsed.value),
+            (to_type(vector.expected.header_type), &vector.expected.value),
+            "{}",
+            vector.id
+        );
+    }
+
+    for vector in &file.invalid_headers {
+        assert!(
+            parse_totp_header(&vector.header).is_err(),
+            "{} was accepted",
+            vector.id
+        );
+    }
+
+    for vector in &file.invalid_inputs {
+        let header_type = to_type(vector.input.header_type);
+        assert!(
+            format_totp_header(header_type, &vector.input.value).is_err(),
             "{} was accepted",
             vector.id
         );

@@ -25,6 +25,8 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt;
 
+use zeroize::Zeroize;
+
 use crate::error::AuthorizationError;
 use crate::whitespace::{contains_ambiguous_whitespace, trim};
 
@@ -45,6 +47,13 @@ impl fmt::Debug for TotpCredentials {
             .field("login", &self.login)
             .field("totp", &"<redacted>")
             .finish()
+    }
+}
+
+/// Wipe the token from memory on demand (or via `zeroize::Zeroizing`).
+impl Zeroize for TotpCredentials {
+    fn zeroize(&mut self) {
+        self.totp.zeroize();
     }
 }
 
@@ -174,19 +183,19 @@ fn parse_auth_params(text: &str) -> Result<Vec<(String, String)>, AuthorizationE
         rest = after_name
             .trim_start_matches(OWS)
             .strip_prefix('=')
-            .ok_or_else(|| AuthorizationError::MissingParameterValue(name.to_owned()))?
+            .ok_or(AuthorizationError::MissingParameterValue)?
             .trim_start_matches(OWS);
 
         let value = if let Some(quoted) = rest.strip_prefix('"') {
-            let (value, after_value) = unquote(quoted)
-                .ok_or_else(|| AuthorizationError::UnterminatedParameterValue(name.to_owned()))?;
+            let (value, after_value) =
+                unquote(quoted).ok_or(AuthorizationError::UnterminatedParameterValue)?;
             rest = after_value;
             value
         } else {
             let (value, after_value) = split_token(rest);
 
             if value.is_empty() {
-                return Err(AuthorizationError::MissingParameterValue(name.to_owned()));
+                return Err(AuthorizationError::MissingParameterValue);
             }
 
             rest = after_value;
@@ -197,7 +206,7 @@ fn parse_auth_params(text: &str) -> Result<Vec<(String, String)>, AuthorizationE
             .iter()
             .any(|(known, _)| known.eq_ignore_ascii_case(name))
         {
-            return Err(AuthorizationError::DuplicateParameter(name.to_owned()));
+            return Err(AuthorizationError::DuplicateParameter);
         }
 
         parameters.push((name.to_owned(), value));
