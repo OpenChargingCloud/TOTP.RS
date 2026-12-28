@@ -11,9 +11,10 @@ alternative for legacy HTTP BASIC Authentication mechanisms using
 `Authorization: TOTP login="<b64>", totp="<b64>"`.
 
 > **The token format is frozen and independently specified.**
-> [TOTP.ts](https://github.com/Vanaheimr/TOTP.TS),
-> [TOTP.py](https://github.com/Vanaheimr/TOTP.PY) and the
-> C# `TOTPGenerator` in [Vanaheimr Hermod](https://github.com/Vanaheimr/Hermod)
+> [TOTP.NET](https://github.com/Vanaheimr/TOTP.NET) /
+> [Vanaheimr Hermod](https://github.com/Vanaheimr/Hermod) (C#/.NET),
+> [TOTP.ts](https://github.com/Vanaheimr/TOTP.TS) (TypeScript) and
+> [TOTP.py](https://github.com/Vanaheimr/TOTP.PY) (Python)
 > derive byte-identical tokens. The written specification and its normative
 > test-vector annex live in
 > [OpenChargingTechnology/Whitepapers → TimeBasedOneTimePasswords](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/TimeBasedOneTimePasswords),
@@ -35,13 +36,15 @@ open-charging-cloud-totp = { git = "https://github.com/Vanaheimr/TOTP.RS" }
 ```
 
 It needs Rust 1.89, contains no `unsafe` code, and builds on
-[`hmac`](https://crates.io/crates/hmac), [`sha2`](https://crates.io/crates/sha2)
+[`hmac`](https://crates.io/crates/hmac), [`sha2`](https://crates.io/crates/sha2),
+[`sha3`](https://crates.io/crates/sha3), [`zeroize`](https://crates.io/crates/zeroize)
 and [`ctutils`](https://crates.io/crates/ctutils) of RustCrypto.
 
 | Feature | Default | What it adds |
 | --- | --- | --- |
-| `std` | yes | `generate_totps()` and `verify_totp()`, which ask the system clock. Without it the crate is `no_std` and needs `alloc` alone, so it runs on the microcontroller that draws the QR code. |
+| `std` | yes | `generate_totps()` and `verify_totp()`, which ask the system clock. Without it the crate is `no_std` and needs `alloc` alone, so it runs on microcontrollers and `wasm32-unknown-unknown`. |
 | `rustls` | no | `tls_exporter_material_of()`: channel binding on a [rustls](https://crates.io/crates/rustls) 0.23 connection. |
+| `serde` | no | `Serialize`/`Deserialize` for `TotpConfig` (Appendix B camelCase JSON, including legacy `totpLength`) and `HashAlgorithm`. |
 
 ## Usage
 
@@ -85,7 +88,7 @@ assert_eq!(totps.remaining_time, Duration::from_secs(25));
 | `validity_time` | Slot duration, a whole number of seconds. | 30 seconds |
 | `totp_length` | Generated token length, 4 to 255. | `12` |
 | `alphabet` | Alphabet used for token characters: at least 4, no duplicates, no whitespace, nothing outside the Basic Multilingual Plane (no emoji). | Digits, lowercase letters, and uppercase letters |
-| `hash_algorithm` | HMAC hash algorithm: `Sha256`, `Sha384`, or `Sha512`. Parses from `"sha256"`, `"sha384"`, and `"sha512"`. | `Sha256` |
+| `hash_algorithm` | HMAC hash algorithm: `Sha256`, `Sha384`, `Sha512`, `Sha3_256`, `Sha3_384`, or `Sha3_512`. Parses from `"sha256"`, `"sha384"`, `"sha512"`, `"sha3-256"`, `"sha3-384"`, and `"sha3-512"`. | `Sha256` |
 | `tls_exporter_material` | TLS exporter material binding the tokens to one TLS session, see below. Empty means no binding. | none |
 | `tls_channel_binding` | For a verifier: the login takes tokens bound to the TLS session only. Without `tls_exporter_material` every token is refused, never verified as a raw one. | `false` |
 
@@ -236,9 +239,43 @@ fn verify(
 
 Answer failures with `401` and `WWW-Authenticate: TOTP`, never telling an
 unknown login from a wrong token. TOTP over Basic Authentication (section 4)
-needs nothing beyond `generate_totps()` and `verify_totp()`, and the standalone
-`TOTP` request header (`TOTP: <0|1> <token>`, section 6) is outside the scope
-of this crate for now.
+needs nothing beyond `generate_totps()` and `verify_totp()`.
+
+### Standalone `TOTP` request header (section 6)
+
+```rust
+use open_charging_cloud_totp::{format_totp_header, parse_totp_header, TotpHeaderType};
+
+let header = format_totp_header(TotpHeaderType::Raw, "CN63y502maVh")?;
+assert_eq!(header, "0 CN63y502maVh");
+
+let parsed = parse_totp_header("1 gAzxPfYtmRgd")?;
+assert_eq!(parsed.header_type, TotpHeaderType::TlsChannelBinding);
+assert_eq!(parsed.value, "gAzxPfYtmRgd");
+# Ok::<(), open_charging_cloud_totp::TotpHeaderError>(())
+```
+
+### Configuration (`TotpConfig`, Appendix B) & URL templates
+
+`TotpConfig` holds an owned configuration (with `serde` support behind the
+`serde` feature) and converts to `TotpOptions` via `to_options()`.
+`process_url_template()` expands OCPP / Open Charging Cloud QR URL placeholders:
+
+```rust
+use open_charging_cloud_totp::{process_url_template, UrlTemplateParams};
+
+let params = UrlTemplateParams {
+    charging_station_id: Some("CS1000"),
+    evse_id: Some("1"),
+    ..UrlTemplateParams::default()
+};
+let url = process_url_template(
+    "https://qr.example.com/{chargingstationid}/{evse}/{TOTP}",
+    "CN63y502maVh",
+    &params,
+);
+assert_eq!(url, "https://qr.example.com/CS1000/1/CN63y502maVh");
+```
 
 ## Security notes
 
@@ -251,9 +288,9 @@ breaking every deployed verifier.
   instead of 71.5. An alphabet whose length divides 256 has no bias, such as
   the default one with `-` and `_` appended.
 - **Token length vs. hash length.** The hash is read as a ring buffer, so
-  character `i + hash length` repeats character `i`. Beyond 32 (`Sha256`), 48
-  (`Sha384`) or 64 characters (`Sha512`) a token gains no security. For a
-  longer token pick a longer hash.
+  character `i + hash length` repeats character `i`. Beyond 32 (`Sha256` / `Sha3_256`),
+  48 (`Sha384` / `Sha3_384`) or 64 characters (`Sha512` / `Sha3_512`) a token gains
+  no security. For a longer token pick a longer hash.
 
 The numbers behind both are in the
 [README of TOTP.ts](https://github.com/Vanaheimr/TOTP.TS#security-notes).

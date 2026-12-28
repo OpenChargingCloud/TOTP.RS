@@ -33,11 +33,15 @@
 //!   system clock. Without it the crate is `no_std` and needs `alloc` alone.
 //! * `rustls`: `tls_exporter_material_of`, the keying material of a rustls
 //!   connection for channel binding.
+//! * `serde`: `Serialize`/`Deserialize` for [`TotpConfig`] (Appendix B JSON)
+//!   and [`HashAlgorithm`].
 
 #![cfg_attr(not(feature = "std"), no_std)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
 
 extern crate alloc;
 
+mod config;
 mod error;
 mod generator;
 mod http_authentication;
@@ -48,8 +52,10 @@ mod url_template;
 mod verification;
 mod whitespace;
 
+pub use config::TotpConfig;
 pub use error::{AuthorizationError, TlsExporterError, TotpError, TotpHeaderError};
 #[cfg(feature = "std")]
+#[cfg_attr(docsrs, doc(cfg(feature = "std")))]
 pub use generator::generate_totps;
 pub use generator::{
     generate_totps_at, HashAlgorithm, TotpOptions, Totps, DEFAULT_ALPHABET, DEFAULT_TOTP_LENGTH,
@@ -60,9 +66,11 @@ pub use http_authentication::{
 };
 pub use http_header::{format_totp_header, parse_totp_header, TotpHeader, TotpHeaderType};
 #[cfg(feature = "rustls")]
+#[cfg_attr(docsrs, doc(cfg(feature = "rustls")))]
 pub use tls::tls_exporter_material_of;
 pub use url_template::{process_url_template, UrlTemplateParams};
 #[cfg(feature = "std")]
+#[cfg_attr(docsrs, doc(cfg(feature = "std")))]
 pub use verification::verify_totp;
 pub use verification::verify_totp_at;
 
