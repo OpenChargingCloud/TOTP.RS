@@ -7,11 +7,13 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt;
+use core::ops::Deref;
 use core::str::FromStr;
 use core::time::Duration;
 
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::{Sha256, Sha384, Sha512};
+use zeroize::Zeroize;
 
 use crate::error::TotpError;
 use crate::whitespace::{contains_whitespace, trim};
@@ -37,6 +39,27 @@ pub enum HashAlgorithm {
     Sha512,
 }
 
+/// A stack-allocated HMAC digest (32, 48 or 64 bytes), wiped on drop so
+/// intermediate digests do not linger on the heap or stack.
+struct Digest {
+    bytes: [u8; 64],
+    len: usize,
+}
+
+impl Deref for Digest {
+    type Target = [u8];
+
+    fn deref(&self) -> &[u8] {
+        &self.bytes[..self.len]
+    }
+}
+
+impl Drop for Digest {
+    fn drop(&mut self) {
+        self.bytes.zeroize();
+    }
+}
+
 impl HashAlgorithm {
     /// The canonical name: `sha256`, `sha384` or `sha512`.
     #[must_use]
@@ -48,12 +71,18 @@ impl HashAlgorithm {
         }
     }
 
-    fn hmac(self, key: &[u8], message: &[u8]) -> Vec<u8> {
-        fn mac<M: Mac + KeyInit>(key: &[u8], message: &[u8]) -> Vec<u8> {
+    fn hmac(self, key: &[u8], message: &[u8]) -> Digest {
+        fn mac<M: Mac + KeyInit>(key: &[u8], message: &[u8]) -> Digest {
             let mut mac =
                 <M as KeyInit>::new_from_slice(key).expect("HMAC takes a key of any length");
             mac.update(message);
-            mac.finalize().into_bytes().to_vec()
+            let output = mac.finalize().into_bytes();
+            let mut bytes = [0_u8; 64];
+            bytes[..output.len()].copy_from_slice(&output);
+            Digest {
+                bytes,
+                len: output.len(),
+            }
         }
 
         match self {

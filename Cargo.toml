@@ -14,7 +14,7 @@ exclude = [".github"]
 
 [features]
 default = ["std"]
-# The system clock: generate_totps(). Without it the crate needs only alloc.
+# The system clock: generate_totps() and verify_totp(). Without it the crate needs only alloc.
 std = []
 # Channel binding on a rustls connection: tls_exporter_material_of().
 rustls = ["std", "dep:rustls"]
@@ -23,6 +23,7 @@ rustls = ["std", "dep:rustls"]
 ctutils = { version = "0.4", default-features = false }
 hmac = { version = "0.13", default-features = false }
 sha2 = { version = "0.11", default-features = false }
+zeroize = { version = "1.8", default-features = false }
 rustls = { version = "0.23", default-features = false, features = ["std"], optional = true }
 
 [dev-dependencies]

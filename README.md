@@ -133,7 +133,7 @@ constant time. A wrong token is `Ok(false)`, an invalid option a `TotpError`:
 **test for `Ok(true)`, not for `is_ok()`**. With exporter material only a token
 bound to that TLS session is accepted, without it only a raw one; so set
 `tls_channel_binding` for a login configured for channel binding, and nobody
-gets in as it where the connection exports none.
+gets in at all where the connection exports none.
 
 Two things need a memory, and stay with the caller: **an accepted token can be
 used again** until its slot has left the window, so where replay matters and
@@ -236,8 +236,9 @@ fn verify(
 
 Answer failures with `401` and `WWW-Authenticate: TOTP`, never telling an
 unknown login from a wrong token. TOTP over Basic Authentication (section 4)
-needs nothing beyond `generate_totps()` and `verify_totp()`, and the `TOTP`
-request header (section 6) is a bare token, so neither has a function here.
+needs nothing beyond `generate_totps()` and `verify_totp()`, and the standalone
+`TOTP` request header (`TOTP: <0|1> <token>`, section 6) is outside the scope
+of this crate for now.
 
 ## Security notes
 

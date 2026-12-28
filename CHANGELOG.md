@@ -23,3 +23,5 @@ verified against the vendored conformance vectors on every run.
 - `no_std` without the default feature `std`.
 - `tls_exporter_material_of()` for rustls connections, behind the feature
   `rustls`.
+- Intermediate HMAC digests live on the stack (no heap allocations) and are
+  zeroized on drop via `zeroize`.
