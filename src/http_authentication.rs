@@ -125,15 +125,47 @@ fn from_base64_utf8(base64: &str) -> Option<String> {
 
 const OWS: [char; 2] = [' ', '\t'];
 
+/// RFC 9110 section 5.6.2 token character (`tchar`).
+fn is_tchar(character: char) -> bool {
+    character.is_ascii_alphanumeric()
+        || matches!(
+            character,
+            '!' | '#'
+                | '$'
+                | '%'
+                | '&'
+                | '\''
+                | '*'
+                | '+'
+                | '-'
+                | '.'
+                | '^'
+                | '_'
+                | '`'
+                | '|'
+                | '~'
+        )
+}
+
+fn split_token(text: &str) -> (&str, &str) {
+    let end = text.find(|c| !is_tchar(c)).unwrap_or(text.len());
+    text.split_at(end)
+}
+
 /// A comma-separated list of auth-params (RFC 9110 section 11.2): names are
-/// case-insensitive, values are tokens or quoted strings with quoted-pair
-/// unescaping. Duplicates are ambiguous and fail closed.
+/// case-insensitive `1*tchar` tokens, values are `1*tchar` tokens or quoted
+/// strings with quoted-pair unescaping. Duplicates, empty elements and
+/// trailing commas fail closed.
 fn parse_auth_params(text: &str) -> Result<Vec<(String, String)>, AuthorizationError> {
     let mut parameters: Vec<(String, String)> = Vec::new();
     let mut rest = text.trim_start_matches(OWS);
 
-    while !rest.is_empty() {
-        let (name, after_name) = split_at_any(rest, &['=', ',', ' ', '\t']);
+    if rest.is_empty() {
+        return Err(AuthorizationError::MissingParameterName);
+    }
+
+    loop {
+        let (name, after_name) = split_token(rest);
 
         if name.is_empty() {
             return Err(AuthorizationError::MissingParameterName);
@@ -151,7 +183,7 @@ fn parse_auth_params(text: &str) -> Result<Vec<(String, String)>, AuthorizationE
             rest = after_value;
             value
         } else {
-            let (value, after_value) = split_at_any(rest, &[',', ' ', '\t']);
+            let (value, after_value) = split_token(rest);
 
             if value.is_empty() {
                 return Err(AuthorizationError::MissingParameterValue(name.to_owned()));
@@ -171,19 +203,21 @@ fn parse_auth_params(text: &str) -> Result<Vec<(String, String)>, AuthorizationE
         parameters.push((name.to_owned(), value));
         rest = rest.trim_start_matches(OWS);
 
-        if !rest.is_empty() {
-            rest = rest
-                .strip_prefix(',')
-                .ok_or(AuthorizationError::MissingComma)?
-                .trim_start_matches(OWS);
+        if rest.is_empty() {
+            break;
+        }
+
+        rest = rest
+            .strip_prefix(',')
+            .ok_or(AuthorizationError::MissingComma)?
+            .trim_start_matches(OWS);
+
+        if rest.is_empty() {
+            return Err(AuthorizationError::MissingParameterName);
         }
     }
 
     Ok(parameters)
-}
-
-fn split_at_any<'a>(text: &'a str, delimiters: &[char]) -> (&'a str, &'a str) {
-    text.split_at(text.find(delimiters).unwrap_or(text.len()))
 }
 
 /// The value of a quoted string whose opening quote is already gone, and what
@@ -255,7 +289,8 @@ pub fn format_totp_authorization(login: &str, totp: &str) -> Result<String, Auth
 /// or empty login or totp, a login that contains U+0085 or U+FEFF, invalid
 /// Base64 or UTF-8, and duplicate parameters.
 pub fn parse_totp_authorization(header: &str) -> Result<TotpCredentials, AuthorizationError> {
-    let (scheme, auth_params) = trim(header)
+    let (scheme, auth_params) = header
+        .trim_matches(OWS)
         .split_once(OWS)
         .ok_or(AuthorizationError::NotTotp)?;
 
