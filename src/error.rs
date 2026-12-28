@@ -24,7 +24,7 @@ pub enum TotpError {
     InvalidTotpLength,
     /// The timestamp lies before the Unix epoch.
     InvalidTimestamp,
-    /// The hash algorithm is not one of sha256, sha384 and sha512.
+    /// The hash algorithm is not one of sha256, sha384, sha512, sha3-256, sha3-384 and sha3-512.
     UnknownHashAlgorithm,
     /// The alphabet is empty, or nothing but whitespace.
     EmptyAlphabet,
@@ -58,7 +58,7 @@ impl fmt::Display for TotpError {
                 "The timestamp must be a non-negative Unix timestamp in milliseconds!"
             }
             Self::UnknownHashAlgorithm => {
-                "The hash algorithm must be one of: sha256, sha384, sha512!"
+                "The hash algorithm must be one of: sha256, sha384, sha512, sha3-256, sha3-384, sha3-512!"
             }
             Self::EmptyAlphabet => "The given alphabet must not be null or empty!",
             Self::AlphabetTooShort => "The given alphabet must contain at least 4 characters!",

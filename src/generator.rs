@@ -13,6 +13,7 @@ use core::time::Duration;
 
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::{Sha256, Sha384, Sha512};
+use sha3::{Sha3_256, Sha3_384, Sha3_512};
 use zeroize::Zeroize;
 
 use crate::error::TotpError;
@@ -37,6 +38,12 @@ pub enum HashAlgorithm {
     Sha384,
     /// HMAC-SHA512
     Sha512,
+    /// HMAC-SHA3-256
+    Sha3_256,
+    /// HMAC-SHA3-384
+    Sha3_384,
+    /// HMAC-SHA3-512
+    Sha3_512,
 }
 
 /// A stack-allocated HMAC digest (32, 48 or 64 bytes), wiped on drop so
@@ -61,13 +68,16 @@ impl Drop for Digest {
 }
 
 impl HashAlgorithm {
-    /// The canonical name: `sha256`, `sha384` or `sha512`.
+    /// The canonical name: `sha256`, `sha384`, `sha512`, `sha3-256`, `sha3-384` or `sha3-512`.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Sha256 => "sha256",
             Self::Sha384 => "sha384",
             Self::Sha512 => "sha512",
+            Self::Sha3_256 => "sha3-256",
+            Self::Sha3_384 => "sha3-384",
+            Self::Sha3_512 => "sha3-512",
         }
     }
 
@@ -89,6 +99,9 @@ impl HashAlgorithm {
             Self::Sha256 => mac::<Hmac<Sha256>>(key, message),
             Self::Sha384 => mac::<Hmac<Sha384>>(key, message),
             Self::Sha512 => mac::<Hmac<Sha512>>(key, message),
+            Self::Sha3_256 => mac::<Hmac<Sha3_256>>(key, message),
+            Self::Sha3_384 => mac::<Hmac<Sha3_384>>(key, message),
+            Self::Sha3_512 => mac::<Hmac<Sha3_512>>(key, message),
         }
     }
 }
@@ -108,6 +121,9 @@ impl FromStr for HashAlgorithm {
             "sha256" => Ok(Self::Sha256),
             "sha384" => Ok(Self::Sha384),
             "sha512" => Ok(Self::Sha512),
+            "sha3-256" => Ok(Self::Sha3_256),
+            "sha3-384" => Ok(Self::Sha3_384),
+            "sha3-512" => Ok(Self::Sha3_512),
             _ => Err(TotpError::UnknownHashAlgorithm),
         }
     }

@@ -146,6 +146,9 @@ fn hash_algorithms_have_their_canonical_names_only() {
         HashAlgorithm::Sha256,
         HashAlgorithm::Sha384,
         HashAlgorithm::Sha512,
+        HashAlgorithm::Sha3_256,
+        HashAlgorithm::Sha3_384,
+        HashAlgorithm::Sha3_512,
     ] {
         assert_eq!(algorithm.to_string().parse(), Ok(algorithm));
     }
