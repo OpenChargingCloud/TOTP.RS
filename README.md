@@ -1,24 +1,24 @@
 # Time-based One-Time Passwords (TOTPs)
 
-[![CI](https://github.com/OpenChargingCloud/TOTP.RS/actions/workflows/ci.yml/badge.svg)](https://github.com/OpenChargingCloud/TOTP.RS/actions/workflows/ci.yml)
-[![Nightly](https://github.com/OpenChargingCloud/TOTP.RS/actions/workflows/nightly.yml/badge.svg)](https://github.com/OpenChargingCloud/TOTP.RS/actions/workflows/nightly.yml)
+[![CI](https://github.com/Vanaheimr/TOTP.RS/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/TOTP.RS/actions/workflows/ci.yml)
+[![Nightly](https://github.com/Vanaheimr/TOTP.RS/actions/workflows/nightly.yml/badge.svg)](https://github.com/Vanaheimr/TOTP.RS/actions/workflows/nightly.yml)
 
 TOTP.rs is a Rust library for creating Time-based One-Time Passwords (TOTPs),
-a port of [TOTP.ts](https://github.com/OpenChargingCloud/TOTP.TS).
+a port of [TOTP.ts](https://github.com/Vanaheimr/TOTP.TS).
 
 It can be used e.g. for Secure Dynamic QR-Codes in E-Mobility or a secure
 alternative for legacy HTTP BASIC Authentication mechanisms using
 `Authorization: TOTP login="<b64>", totp="<b64>"`.
 
 > **The token format is frozen and independently specified.**
-> [TOTP.ts](https://github.com/OpenChargingCloud/TOTP.TS),
-> [TOTP.py](https://github.com/OpenChargingCloud/TOTP.PY) and the
+> [TOTP.ts](https://github.com/Vanaheimr/TOTP.TS),
+> [TOTP.py](https://github.com/Vanaheimr/TOTP.PY) and the
 > C# `TOTPGenerator` in [Vanaheimr Hermod](https://github.com/Vanaheimr/Hermod)
 > derive byte-identical tokens. The written specification and its normative
 > test-vector annex live in
 > [OpenChargingTechnology/Whitepapers → TimeBasedOneTimePasswords](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/TimeBasedOneTimePasswords),
 > and all implementations are held to that annex by the conformance suite
-> [TOTPConformanceTests](https://github.com/OpenChargingCloud/TOTPConformanceTests).
+> [TOTPConformanceTests](https://github.com/Vanaheimr/TOTPConformanceTests).
 > The format was developed for **OCPP v2.1**, which specifies it in use case
 > C25 *"Ad hoc payment via a QR code"* as *"TOTP algorithm, version 1"* —
 > exactly this format with HMAC-SHA256 and the default Base62 alphabet.
@@ -31,7 +31,7 @@ The crate is not on crates.io yet:
 
 ```toml
 [dependencies]
-open-charging-cloud-totp = { git = "https://github.com/OpenChargingCloud/TOTP.RS" }
+open-charging-cloud-totp = { git = "https://github.com/Vanaheimr/TOTP.RS" }
 ```
 
 It needs Rust 1.89, contains no `unsafe` code, and builds on
@@ -256,7 +256,7 @@ breaking every deployed verifier.
   longer token pick a longer hash.
 
 The numbers behind both are in the
-[README of TOTP.ts](https://github.com/OpenChargingCloud/TOTP.TS#security-notes).
+[README of TOTP.ts](https://github.com/Vanaheimr/TOTP.TS#security-notes).
 
 ## Development
 
@@ -267,7 +267,7 @@ cargo test --all-features
 The suite runs the canonical conformance vectors vendored under
 `tests/vectors/` (`tests/vectors.rs`). They come from the normative annex of
 the specification and are regenerated via
-[TOTPConformanceTests](https://github.com/OpenChargingCloud/TOTPConformanceTests),
+[TOTPConformanceTests](https://github.com/Vanaheimr/TOTPConformanceTests),
 never edited here. The examples above are tests as well.
 
 ## License

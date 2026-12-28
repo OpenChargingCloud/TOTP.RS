@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2026 GraphDefined GmbH <achim.friedland@graphdefined.com>
- * This file is part of TOTP.RS <https://github.com/OpenChargingCloud/TOTP.RS>
+ * This file is part of TOTP.RS <https://github.com/Vanaheimr/TOTP.RS>
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -8,10 +8,10 @@
 //! display of a charging station (OCPP 2.1, use case C25), or in place of the
 //! static password of HTTP Basic Authentication.
 //!
-//! The Rust port of [TOTP.ts](https://github.com/OpenChargingCloud/TOTP.TS). The
+//! The Rust port of [TOTP.ts](https://github.com/Vanaheimr/TOTP.TS). The
 //! token format is frozen and independently specified in
 //! [OpenChargingTechnology/Whitepapers](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/TimeBasedOneTimePasswords);
-//! this crate, TOTP.ts, [TOTP.py](https://github.com/OpenChargingCloud/TOTP.PY)
+//! this crate, TOTP.ts, [TOTP.py](https://github.com/Vanaheimr/TOTP.PY)
 //! and the C# `TOTPGenerator` in
 //! [Vanaheimr Hermod](https://github.com/Vanaheimr/Hermod) derive byte-identical
 //! tokens. They are **not** those of an RFC 6238 authenticator app.

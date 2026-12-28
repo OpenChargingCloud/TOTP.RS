@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2026 GraphDefined GmbH <achim.friedland@graphdefined.com>
- * This file is part of TOTP.RS <https://github.com/OpenChargingCloud/TOTP.RS>
+ * This file is part of TOTP.RS <https://github.com/Vanaheimr/TOTP.RS>
  * SPDX-License-Identifier: Apache-2.0
  */
 

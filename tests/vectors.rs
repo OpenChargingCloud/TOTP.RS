@@ -1,12 +1,12 @@
 /*
  * Copyright (c) 2026 GraphDefined GmbH <achim.friedland@graphdefined.com>
- * This file is part of TOTP.RS <https://github.com/OpenChargingCloud/TOTP.RS>
+ * This file is part of TOTP.RS <https://github.com/Vanaheimr/TOTP.RS>
  * SPDX-License-Identifier: Apache-2.0
  */
 
 //! The canonical conformance vectors, vendored from the normative annex of the
 //! specification. Never edited here: they are regenerated via
-//! <https://github.com/OpenChargingCloud/TOTPConformanceTests>.
+//! <https://github.com/Vanaheimr/TOTPConformanceTests>.
 
 use std::collections::BTreeSet;
 use std::time::Duration;

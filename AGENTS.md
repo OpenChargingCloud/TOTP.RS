@@ -1,7 +1,7 @@
 # TOTP.rs
 
 The Rust implementation of the Open Charging Technology TOTP token format, a
-port of [TOTP.ts](https://github.com/OpenChargingCloud/TOTP.TS):
+port of [TOTP.ts](https://github.com/Vanaheimr/TOTP.TS):
 `generate_totps()`, `verify_totp()`, `tls_exporter_material_of()`, and the
 `Authorization: TOTP` header. The crate is `open-charging-cloud-totp`; its API
 is documented in `README.md`.
@@ -19,13 +19,13 @@ the derivation in line with that RFC.
   [Whitepapers → TimeBasedOneTimePasswords](https://github.com/OpenChargingTechnology/Whitepapers/tree/master/TimeBasedOneTimePasswords):
   `totp-token-format.md` (final) and `totp-http-authentication.md` (final). C#
   (`TOTPGenerator` in Vanaheimr Hermod), TypeScript
-  ([TOTP.ts](https://github.com/OpenChargingCloud/TOTP.TS)) and Python
-  ([TOTP.py](https://github.com/OpenChargingCloud/TOTP.PY)) implement the same.
+  ([TOTP.ts](https://github.com/Vanaheimr/TOTP.TS)) and Python
+  ([TOTP.py](https://github.com/Vanaheimr/TOTP.PY)) implement the same.
   What is accepted or rejected here must be so there: change the specification
   and its vectors first, then all four.
 - **Never edit `tests/vectors/*.json`.** They are generated in Whitepapers and
   copied here byte for byte, via
-  [TOTPConformanceTests](https://github.com/OpenChargingCloud/TOTPConformanceTests),
+  [TOTPConformanceTests](https://github.com/Vanaheimr/TOTPConformanceTests),
   which fails when this copy drifts. Its `AGENTS.md` has the commands.
 - **`no_std` without the feature `std`**: `alloc` and `core` only, and nothing
   that needs a clock, a TLS library or an operating system outside a feature.
