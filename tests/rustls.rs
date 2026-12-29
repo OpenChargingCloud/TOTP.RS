@@ -12,7 +12,7 @@
 
 use std::sync::Arc;
 
-use open_charging_cloud_totp::{
+use vanaheimr_totp::{
     generate_totps_at, tls_exporter_material_of, TlsExporterError, TotpOptions,
 };
 use rcgen::{generate_simple_self_signed, CertifiedKey};

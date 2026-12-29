@@ -7,7 +7,7 @@
 //! The rules of the `Authorization: TOTP` scheme that no vector exercises:
 //! what the builder refuses, and the edges of Base64 and UTF-8.
 
-use open_charging_cloud_totp::{
+use vanaheimr_totp::{
     format_totp_authorization, parse_totp_authorization, AuthorizationError,
 };
 

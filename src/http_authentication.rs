@@ -251,13 +251,13 @@ fn unquote(text: &str) -> Option<(String, &str)> {
 /// travels exactly like a raw one. Whitespace around the login is trimmed.
 ///
 /// ```
-/// use open_charging_cloud_totp::format_totp_authorization;
+/// use vanaheimr_totp::format_totp_authorization;
 ///
 /// assert_eq!(
 ///     format_totp_authorization("chargingstation-0001", "CN63y502maVh")?,
 ///     r#"TOTP login="Y2hhcmdpbmdzdGF0aW9uLTAwMDE=", totp="Q042M3k1MDJtYVZo""#
 /// );
-/// # Ok::<(), open_charging_cloud_totp::AuthorizationError>(())
+/// # Ok::<(), vanaheimr_totp::AuthorizationError>(())
 /// ```
 ///
 /// # Errors

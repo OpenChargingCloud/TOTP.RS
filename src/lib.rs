@@ -17,14 +17,14 @@
 //! tokens. They are **not** those of an RFC 6238 authenticator app.
 //!
 //! ```
-//! use open_charging_cloud_totp::{generate_totps_at, TotpOptions};
+//! use vanaheimr_totp::{generate_totps_at, TotpOptions};
 //!
 //! let options = TotpOptions::new("secure!Charging!");
 //! let totps   = generate_totps_at(&options, 1_716_423_785_000)?;
 //!
 //! assert_eq!(totps.current, "CN63y502maVh");
 //! assert_eq!(totps.remaining_time.as_secs(), 25);
-//! # Ok::<(), open_charging_cloud_totp::TotpError>(())
+//! # Ok::<(), vanaheimr_totp::TotpError>(())
 //! ```
 //!
 //! # Features

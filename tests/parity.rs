@@ -6,7 +6,7 @@
 
 //! Unit tests for the standalone `TOTP` HTTP request header (section 6) and URL templates.
 
-use open_charging_cloud_totp::{
+use vanaheimr_totp::{
     format_totp_header, parse_totp_header, process_url_template, TotpHeaderError, TotpHeaderType,
     UrlTemplateParams,
 };
@@ -80,7 +80,7 @@ fn expands_url_template_case_insensitively() {
 #[cfg(feature = "serde")]
 #[test]
 fn round_trips_totp_config_json() {
-    use open_charging_cloud_totp::{generate_totps_at, HashAlgorithm, TotpConfig};
+    use vanaheimr_totp::{generate_totps_at, HashAlgorithm, TotpConfig};
 
     let cfg = TotpConfig {
         shared_secret: "secure!Charging!".into(),

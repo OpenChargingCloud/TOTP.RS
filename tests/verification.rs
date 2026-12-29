@@ -8,7 +8,7 @@
 
 use std::time::Duration;
 
-use open_charging_cloud_totp::{generate_totps_at, verify_totp_at, TotpError, TotpOptions};
+use vanaheimr_totp::{generate_totps_at, verify_totp_at, TotpError, TotpOptions};
 
 const NOW: i64 = 1_716_423_785_000;
 const SLOT: i64 = 30_000;
@@ -133,7 +133,7 @@ fn an_invalid_configuration_is_an_error_whatever_the_token() {
 #[cfg(feature = "std")]
 #[test]
 fn goes_by_the_system_clock() {
-    use open_charging_cloud_totp::{generate_totps, verify_totp};
+    use vanaheimr_totp::{generate_totps, verify_totp};
 
     // Should the slot change in between, it is the previous one.
     let totp = generate_totps(&options()).unwrap().current;

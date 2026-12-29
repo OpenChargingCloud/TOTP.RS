@@ -3,7 +3,7 @@
 The Rust implementation of the Open Charging Technology TOTP token format, a
 port of [TOTP.ts](https://github.com/Vanaheimr/TOTP.TS):
 `generate_totps()`, `verify_totp()`, `tls_exporter_material_of()`, and the
-`Authorization: TOTP` header. The crate is `open-charging-cloud-totp`; its API
+`Authorization: TOTP` header. The crate is `vanaheimr-totp`; its API
 is documented in `README.md`.
 
 These are **not** the codes of an authenticator app (RFC 6238). Do not bring

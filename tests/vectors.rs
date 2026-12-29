@@ -11,9 +11,10 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
-use open_charging_cloud_totp::{
+use vanaheimr_totp::{
     format_totp_authorization, format_totp_header, generate_totps_at, parse_totp_authorization,
-    parse_totp_header, HashAlgorithm, TotpError, TotpHeaderType, TotpOptions, Totps,
+    parse_totp_header, process_url_template, HashAlgorithm, TotpConfig, TotpError, TotpHeaderType,
+    TotpOptions, Totps, UrlTemplateParams,
 };
 use serde::Deserialize;
 
@@ -382,6 +383,117 @@ fn http_header_vectors() {
         assert!(
             format_totp_header(header_type, &vector.input.value).is_err(),
             "{} was accepted",
+            vector.id
+        );
+    }
+}
+
+#[cfg(feature = "serde")]
+#[test]
+fn config_vectors() {
+    #[derive(Deserialize)]
+    struct ConfigVector {
+        id: String,
+        json: String,
+        expected: Option<serde_json::Value>,
+    }
+    #[derive(Deserialize)]
+    struct ConfigFile {
+        vectors: Vec<ConfigVector>,
+    }
+
+    let file: ConfigFile =
+        serde_json::from_str(include_str!("vectors/totp-config-vectors.json")).unwrap();
+    assert!(file.vectors.len() >= 10);
+
+    for vector in &file.vectors {
+        match &vector.expected {
+            None => {
+                assert!(
+                    serde_json::from_str::<TotpConfig>(&vector.json).is_err(),
+                    "{} was accepted",
+                    vector.id
+                );
+            }
+            Some(expected) => {
+                let parsed: TotpConfig =
+                    serde_json::from_str(&vector.json).expect(&vector.id);
+                let serialized = serde_json::to_value(&parsed).expect(&vector.id);
+                assert_eq!(&serialized, expected, "{}", vector.id);
+            }
+        }
+    }
+}
+
+#[test]
+fn url_template_and_ocpp_v1_vectors() {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct ParamsJson {
+        version: Option<String>,
+        charging_station_id: Option<String>,
+        evse_id: Option<String>,
+        connector_id: Option<String>,
+        #[serde(rename = "evRoamingEVSEId")]
+        ev_roaming_evse_id: Option<String>,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct ConfigJson {
+        shared_secret: String,
+        validity_time: Option<u64>,
+        length: Option<u32>,
+        alphabet: Option<String>,
+        hash_algorithm: Option<String>,
+    }
+    #[derive(Deserialize)]
+    struct UrlVector {
+        id: String,
+        template: String,
+        expected: String,
+        params: ParamsJson,
+        config: ConfigJson,
+        timestamp: i64,
+    }
+    #[derive(Deserialize)]
+    struct UrlFile {
+        vectors: Vec<UrlVector>,
+    }
+
+    let url_file: UrlFile =
+        serde_json::from_str(include_str!("vectors/totp-url-template-vectors.json")).unwrap();
+    let ocpp_file: UrlFile =
+        serde_json::from_str(include_str!("vectors/totp-ocpp-v1-vectors.json")).unwrap();
+    assert!(url_file.vectors.len() >= 3);
+    assert!(ocpp_file.vectors.len() >= 2);
+
+    for vector in url_file.vectors.iter().chain(ocpp_file.vectors.iter()) {
+        let mut opts = TotpOptions::new(&vector.config.shared_secret);
+        if let Some(v) = vector.config.validity_time {
+            opts = opts.validity_time(Duration::from_secs(v));
+        }
+        if let Some(l) = vector.config.length {
+            opts = opts.totp_length(l);
+        }
+        if let Some(ref a) = vector.config.alphabet {
+            opts = opts.alphabet(a);
+        }
+        if let Some(ref alg) = vector.config.hash_algorithm {
+            opts = opts.hash_algorithm(alg.parse::<HashAlgorithm>().unwrap());
+        }
+        let token = generate_totps_at(&opts, vector.timestamp).expect(&vector.id).current;
+        let params = UrlTemplateParams {
+            version: vector.params.version.as_deref(),
+            charging_station_id: vector.params.charging_station_id.as_deref(),
+            evse_id: vector.params.evse_id.as_deref(),
+            connector_id: vector.params.connector_id.as_deref(),
+            ev_roaming_evse_id: vector.params.ev_roaming_evse_id.as_deref(),
+            ..Default::default()
+        };
+        assert_eq!(
+            process_url_template(&vector.template, &token, &params),
+            vector.expected,
+            "{}",
             vector.id
         );
     }

@@ -9,7 +9,7 @@
 
 use std::time::Duration;
 
-use open_charging_cloud_totp::{
+use vanaheimr_totp::{
     generate_totps_at, HashAlgorithm, TotpError, TotpOptions, DEFAULT_ALPHABET,
     DEFAULT_TOTP_LENGTH, DEFAULT_VALIDITY_TIME,
 };
@@ -179,7 +179,7 @@ fn debug_output_shows_no_secret_and_no_token() {
 #[cfg(feature = "std")]
 #[test]
 fn the_system_clock_says_which_slot_it_is() {
-    use open_charging_cloud_totp::generate_totps;
+    use vanaheimr_totp::generate_totps;
     use std::time::{SystemTime, UNIX_EPOCH};
 
     let now = || {

@@ -45,13 +45,13 @@ pub fn verify_totp(totp: &str, options: &TotpOptions<'_>) -> Result<bool, TotpEr
 /// the rate of failed attempts. Both need a memory this function does not have.
 ///
 /// ```
-/// use open_charging_cloud_totp::{verify_totp_at, TotpOptions};
+/// use vanaheimr_totp::{verify_totp_at, TotpOptions};
 ///
 /// let options = TotpOptions::new("secure!Charging!");
 ///
 /// assert!(verify_totp_at("CN63y502maVh", &options, 1_716_423_785_000)?);
 /// assert!(!verify_totp_at("CN63y502maVX", &options, 1_716_423_785_000)?);
-/// # Ok::<(), open_charging_cloud_totp::TotpError>(())
+/// # Ok::<(), vanaheimr_totp::TotpError>(())
 /// ```
 ///
 /// # Errors

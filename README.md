@@ -32,7 +32,7 @@ The crate is not on crates.io yet:
 
 ```toml
 [dependencies]
-open-charging-cloud-totp = { git = "https://github.com/Vanaheimr/TOTP.RS" }
+vanaheimr-totp = { git = "https://github.com/Vanaheimr/TOTP.RS" }
 ```
 
 It needs Rust 1.89, contains no `unsafe` code, and builds on
@@ -49,20 +49,20 @@ and [`ctutils`](https://crates.io/crates/ctutils) of RustCrypto.
 ## Usage
 
 ```rust
-use open_charging_cloud_totp::{generate_totps, TotpOptions};
+use vanaheimr_totp::{generate_totps, TotpOptions};
 
 let totps = generate_totps(&TotpOptions::new("secure!Charging!"))?;
 
 println!("{}", totps.current);
 println!("{:?}", totps.remaining_time);
-# Ok::<(), open_charging_cloud_totp::TotpError>(())
+# Ok::<(), vanaheimr_totp::TotpError>(())
 ```
 
 Everything else has a default, and a method to change it:
 
 ```rust
 use std::time::Duration;
-use open_charging_cloud_totp::{generate_totps_at, HashAlgorithm, TotpOptions};
+use vanaheimr_totp::{generate_totps_at, HashAlgorithm, TotpOptions};
 
 let options = TotpOptions::new("secure!Charging!")
     .validity_time(Duration::from_secs(30))
@@ -75,7 +75,7 @@ let totps = generate_totps_at(&options, 1_716_423_785_000)?;
 
 assert_eq!(totps.current, "CN63y502maVh");
 assert_eq!(totps.remaining_time, Duration::from_secs(25));
-# Ok::<(), open_charging_cloud_totp::TotpError>(())
+# Ok::<(), vanaheimr_totp::TotpError>(())
 ```
 
 ## API
@@ -123,12 +123,12 @@ specification; it cannot be widened, a deployment that needs more tolerance
 takes a longer `validity_time`.
 
 ```rust
-use open_charging_cloud_totp::{verify_totp_at, TotpOptions};
+use vanaheimr_totp::{verify_totp_at, TotpOptions};
 
 let options = TotpOptions::new("secure!Charging!");
 
 assert!(verify_totp_at("CN63y502maVh", &options, 1_716_423_785_000)?);
-# Ok::<(), open_charging_cloud_totp::TotpError>(())
+# Ok::<(), vanaheimr_totp::TotpError>(())
 ```
 
 The token is compared exactly — nothing is trimmed, case matters — and in
@@ -157,7 +157,7 @@ With the feature `rustls`, for a `ClientConnection` as for a
 `ServerConnection`:
 
 ```rust
-use open_charging_cloud_totp::{generate_totps, tls_exporter_material_of, TotpOptions, Totps};
+use vanaheimr_totp::{generate_totps, tls_exporter_material_of, TotpOptions, Totps};
 
 fn bound_totps(connection: &rustls::ClientConnection) -> Result<Totps, Box<dyn std::error::Error>> {
     let material = tls_exporter_material_of(connection)?;
@@ -182,7 +182,7 @@ login's configuration says so, on both sides, so a client cannot talk a
 binding down.
 
 ```rust
-use open_charging_cloud_totp::{format_totp_authorization, parse_totp_authorization};
+use vanaheimr_totp::{format_totp_authorization, parse_totp_authorization};
 
 let header = format_totp_authorization("chargingstation-0001", "CN63y502maVh")?;
 assert_eq!(header, r#"TOTP login="Y2hhcmdpbmdzdGF0aW9uLTAwMDE=", totp="Q042M3k1MDJtYVZo""#);
@@ -190,7 +190,7 @@ assert_eq!(header, r#"TOTP login="Y2hhcmdpbmdzdGF0aW9uLTAwMDE=", totp="Q042M3k1M
 let credentials = parse_totp_authorization(&header)?;
 assert_eq!(credentials.login, "chargingstation-0001");
 assert_eq!(credentials.totp, "CN63y502maVh");
-# Ok::<(), open_charging_cloud_totp::AuthorizationError>(())
+# Ok::<(), vanaheimr_totp::AuthorizationError>(())
 ```
 
 `parse_totp_authorization()` is as lenient as the specification requires —
@@ -206,7 +206,7 @@ On the server, look up the login's configuration and hand the token to
 
 ```rust
 use std::collections::HashMap;
-use open_charging_cloud_totp::{
+use vanaheimr_totp::{
     parse_totp_authorization, tls_exporter_material_of, verify_totp, TotpOptions,
 };
 
@@ -244,7 +244,7 @@ needs nothing beyond `generate_totps()` and `verify_totp()`.
 ### Standalone `TOTP` request header (section 6)
 
 ```rust
-use open_charging_cloud_totp::{format_totp_header, parse_totp_header, TotpHeaderType};
+use vanaheimr_totp::{format_totp_header, parse_totp_header, TotpHeaderType};
 
 let header = format_totp_header(TotpHeaderType::Raw, "CN63y502maVh")?;
 assert_eq!(header, "0 CN63y502maVh");
@@ -252,7 +252,7 @@ assert_eq!(header, "0 CN63y502maVh");
 let parsed = parse_totp_header("1 gAzxPfYtmRgd")?;
 assert_eq!(parsed.header_type, TotpHeaderType::TlsChannelBinding);
 assert_eq!(parsed.value, "gAzxPfYtmRgd");
-# Ok::<(), open_charging_cloud_totp::TotpHeaderError>(())
+# Ok::<(), vanaheimr_totp::TotpHeaderError>(())
 ```
 
 ### Configuration (`TotpConfig`, Appendix B) & URL templates
@@ -262,7 +262,7 @@ assert_eq!(parsed.value, "gAzxPfYtmRgd");
 `process_url_template()` expands OCPP / Open Charging Cloud QR URL placeholders:
 
 ```rust
-use open_charging_cloud_totp::{process_url_template, UrlTemplateParams};
+use vanaheimr_totp::{process_url_template, UrlTemplateParams};
 
 let params = UrlTemplateParams {
     charging_station_id: Some("CS1000"),
