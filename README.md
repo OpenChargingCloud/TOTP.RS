@@ -310,3 +310,6 @@ never edited here. The examples above are tests as well.
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE).
+
+
+The serde feature reads legacy Hermod configurations. Integral JSON validityTime values such as 30.0 are accepted and serialized as 30.

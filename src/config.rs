@@ -155,10 +155,31 @@ mod serde_impl {
         }
     }
 
+    // JSON from legacy Hermod writers may contain 30.0 instead of 30.
+    fn seconds<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u64>, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Seconds {
+            Integer(u64),
+            Decimal(f64),
+        }
+        match Option::<Seconds>::deserialize(d)? {
+            None => Ok(None),
+            Some(Seconds::Integer(value)) => Ok(Some(value)),
+            Some(Seconds::Decimal(value))
+                if (1.0..=9_007_199_254_740_991.0).contains(&value) && value % 1.0 == 0.0 =>
+            {
+                Ok(Some(value as u64))
+            }
+            _ => Err(de::Error::custom("Expected positive whole seconds")),
+        }
+    }
+
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct WireDeserialize {
         shared_secret: String,
+        #[serde(default, deserialize_with = "seconds")]
         validity_time: Option<u64>,
         length: Option<u32>,
         totp_length: Option<u32>,
